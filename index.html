@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Fox &amp; Hound: a two-player hide-and-seek tracking game for the woods, with round setup and a scoreboard.">
+<title>Fox &amp; Hound</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one column field manual — mission card, rule checklist by category, round log, scoreboard */
+:root{
+  --bg:#f3f4ef; --surface:#ffffff; --ink:#1d2a22; --muted:#5d6b61; --line:#d6dcd3;
+  --moss:#2f5b3f; --moss-soft:#e3ece4; --blaze:#e2591b; --blaze-soft:#fde8dc;
+  --fox:#c4521a; --hound:#2f5b3f;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121814; --surface:#1a221d; --ink:#e4ebe5; --muted:#9aa89e; --line:#2c3830;
+  --moss:#7fb894; --moss-soft:#1f3226; --blaze:#ff7a3d; --blaze-soft:#3a2216;
+  --fox:#ff8a52; --hound:#7fb894; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121814; --surface:#1a221d; --ink:#e4ebe5; --muted:#9aa89e; --line:#2c3830;
+  --moss:#7fb894; --moss-soft:#1f3226; --blaze:#ff7a3d; --blaze-soft:#3a2216;
+  --fox:#ff8a52; --hound:#7fb894; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:760px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance}
+h1{font-size:2.4rem;line-height:1}
+h2{font-size:1.5rem;display:flex;align-items:center;gap:10px}
+h3{font-size:1.05rem;color:var(--muted);letter-spacing:.08em}
+.tag{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blaze)}
+header{display:grid;gap:6px;border-bottom:3px solid var(--blaze);padding-bottom:14px}
+header p{margin:0;color:var(--muted)}
+.arena{color:var(--ink)!important}
+.status{font:500 .75rem var(--mono);color:var(--muted)}
+section{display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:12px}
+.extract{border:2px solid var(--blaze);background:var(--blaze-soft)}
+label.f{display:grid;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--blaze);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.group{display:grid;gap:2px}
+.group h3{margin:6px 0 4px}
+.rule{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 6px;border-radius:6px;cursor:pointer;align-items:start}
+.rule:hover{background:var(--moss-soft)}
+.rule input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--moss)}
+.rule b{font-weight:600}
+.rule span{display:block;color:var(--muted);font-size:.86rem}
+.rule.locked{cursor:default}
+.rule.locked:hover{background:none}
+.rule .lock{font:500 .68rem var(--mono);color:var(--blaze);margin-left:6px;letter-spacing:.06em}
+.rule.sub{margin-left:28px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 .9rem var(--body);border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;cursor:pointer}
+button.primary{background:var(--moss);border-color:var(--moss);color:var(--surface)}
+button.ghost{border-color:transparent;color:var(--muted);padding:6px 8px;font-weight:500}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.count{font:500 .78rem var(--mono);color:var(--muted)}
+.tally{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.tally div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;text-align:center}
+.tally strong{display:block;font:700 2.2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.tally .fx strong{color:var(--fox)} .tally .hd strong{color:var(--hound)}
+.tally small{font:500 .7rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rounds{display:grid;gap:10px}
+.round{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:6px;padding:12px 14px;display:grid;gap:6px}
+.round.Fox{border-left-color:var(--fox)} .round.Hound{border-left-color:var(--hound)}
+.round .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.round .top b{font:700 1.15rem var(--display);text-transform:uppercase;letter-spacing:.03em}
+.meta{font:500 .78rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:.74rem;background:var(--moss-soft);color:var(--ink);border-radius:999px;padding:2px 8px}
+.empty{color:var(--muted);font-size:.9rem;padding:14px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.note{font-size:.82rem;color:var(--muted)}
+.steps{margin:0;padding-left:36px;gap:10px}
+.steps li{padding-left:4px}
+.steps ul.sub{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.steps ul.sub li::marker{font:inherit;color:var(--muted)}
+.steps li::marker{font:700 1rem var(--display);color:var(--blaze)}
+.pill{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blaze);border:1px solid var(--blaze);border-radius:999px;padding:2px 8px}
+.round.pending{border-left-color:var(--blaze)}
+.sum{display:grid;gap:4px}
+.result{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.confirm{display:flex;gap:6px;align-items:center;font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section>
+    <div class="tally">
+      <div class="fx"><strong id="tFox">0</strong><small>Fox wins</small></div>
+      <div class="hd"><strong id="tHound">0</strong><small>Hound wins</small></div>
+      <div><strong id="tDraw">0</strong><small>Draws</small></div>
+    </div>
+    <div class="rounds" id="rounds"></div>
+  </section>
+
+  <header>
+    <h1>Fox &amp; Hound</h1>
+    <p>Hide and seek on the move across about 2 square miles of woods. The Fox stays hidden, grabs three flags and slips out. The Hound hunts the Fox down.</p>
+    <span class="status" id="status">Connecting…</span>
+  </header>
+
+  <section>
+    <h2>How a round plays</h2>
+    <ol class="card steps">
+      <li><b>Hound hangs the flags.</b> Both start at the meeting spot. The Fox waits there, out of sight of the arena, while the Hound ties 3 flag-football flags on trees, high enough for the Fox to spot. Then the Hound comes back.</li>
+      <li><b>Fox disappears.</b> The Fox leaves while the Hound stays at the meeting spot with eyes closed for the full head start. Hiding from the Hound is the Fox's job the whole round.</li>
+      <li><b>Fox moves, then hides again.</b> The Fox scouts with binoculars, slips out to grab a flag when the Hound is looking elsewhere, and vanishes again.</li>
+      <li><b>Fox runs for extraction.</b> With all 3 flags, the Fox touches the extraction point to win. If the clock runs out first, the Fox still wins by never being caught.</li>
+      <li><b>Contact starts the Scramble.</b>
+        <ul class="sub">
+          <li>The Hound gets a hand on the Fox and calls "Contact!"</li>
+          <li>A 60-second grapple begins.</li>
+          <li>Hound pins the Fox for 5 seconds: Hound wins the round.</li>
+          <li>Fox breaks free and gets 3 strides away: Fox gets a 2-minute head start and the hunt goes on.</li>
+          <li>Fox lasts the full 60 seconds: same as breaking free.</li>
+          <li>Tap means instant release.</li>
+          <li>Scramble turned off: a clean shoulder touch wins for the Hound instead.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Extraction point</h2>
+    <div class="card extract">
+      <label class="f" for="exName">Landmark
+        <input type="text" id="exName" placeholder="e.g. the split cedar by the creek bend">
+      </label>
+      <label class="f" for="exNotes">Directions or coordinates
+        <textarea id="exNotes" placeholder="e.g. 43.6150, -116.2023 · north side of the trail, past the footbridge"></textarea>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Meeting spot</h2>
+    <div class="card">
+      <label class="f" for="mtName">Landmark
+        <input type="text" id="mtName" placeholder="e.g. the truck at the gate">
+      </label>
+      <label class="f" for="mtNotes">Directions or coordinates
+        <textarea id="mtNotes" placeholder="e.g. gravel pullout by the cattle guard"></textarea>
+      </label>
+      <div class="note">Where you both regroup at the hard stop, after the safe word, or if separated.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Round setup</h2>
+    <div class="card">
+      <div class="grid2">
+        <label class="f" for="foxName">Fox (evader)<input type="text" id="foxName"></label>
+        <label class="f" for="houndName">Hound (pursuer)<input type="text" id="houndName"></label>
+        <label class="f" for="headStart">Head start (min)<input type="number" id="headStart" min="0" step="5"></label>
+        <label class="f" for="timeLimit">Time limit (min)<input type="number" id="timeLimit" min="10" step="10"></label>
+        <label class="f" for="tod">Time of day<select id="tod"><option>Day</option><option>Dusk into dark</option><option>Night</option></select></label>
+      </div>
+      <div class="row"><button id="swap" type="button">Swap roles</button><button class="ghost" id="simple" type="button">Reset to default rules</button></div>
+    </div>
+    <div class="card" id="rules"></div>
+  </section>
+
+  <section>
+    <h2>Generate round</h2>
+    <div class="card">
+      <div id="genPreview"></div>
+      <div class="row"><button class="primary" id="gen" type="button">Generate round</button><span class="note" id="genMsg"></span></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const RULES=[
+ {g:"Safety · always on",items:[
+  ["safeword","Safe word","One word ends the whole game instantly. A separate pause word for minor issues.",1,1],
+  ["land","Private land, no hunters","Play only on private land with the owner's OK, and confirm nobody is hunting it that day.",1,1],
+  ["gear","Carry kit","Whistle, headlamp, charged phone, water, warm layer. Live location shared with a friend outside the game.",1,1],
+  ["hardstop","Hard stop","At the time limit, both go to the meeting spot, whatever the score.",1,1],
+  ["nogo","No-go zones","No running near cliffs or water. No weapons.",1,1]]},
+ {g:"Core",items:[
+  ["boundary","Hard boundaries","Play inside agreed lines (trail, creek, road). Out of bounds = caught.",1],
+  ["headstart","Head start","After the flags are hung, the Fox leaves first. The Hound stays at the meeting spot with eyes closed for the whole head start set in Round setup.",1],
+  ["waypoints","Three tree flags","Before the round, the Hound hangs 3 flag-football flags on trees, high enough for the Fox to spot from a distance. The Fox needs all 3 to win at extraction.",1],
+  ["handsoff","Hands off the flags","Once the flags are hung, the Hound can't touch, move or take them down. Only the Fox handles them.",1,1],
+  ["extraction","Extraction win","Fox wins by reaching the extraction point with all 3 flags. Both players know where it is.",1],
+  ["nocamp","No camping","The Hound can't wait within about 50 yards of the extraction point, except while actively chasing the Fox.",1],
+  ["survive","Survive the clock","Fox also wins by staying uncaught until time runs out, even without all 3 flags.",1]]},
+ {g:"Fox toolkit",items:[
+  ["binos","Binoculars","The Fox can scout flags and watch the Hound from cover.",1],
+  ["optics","No optics for the Hound","The Hound gets no binoculars, thermal or phone GPS."],
+  ["scent","Scent decoys","The Fox dabs perfume or peppermint oil on trees heading the wrong way."]]},
+ {g:"Hound toolkit",items:[
+  ["perfume","Scent trail","The Fox wears perfume, leaving a scent the Hound can follow up close or downwind.",1],
+  ["pings","Pings every 20 min","The Fox blows the whistle once every 20 minutes. Direction, not location."],
+  ["ambush","Ambush freeze","Once per round, the Hound blows two whistle blasts. The Fox freezes in place for 5 minutes while the Hound moves."]]},
+ {g:"The Scramble",items:[
+  ["scramble","Scramble on contact","Contact starts a 60-second grapple. 5-second pin = Hound wins. Breakaway of 3 strides or the full 60 seconds = Fox gets a 2-minute head start. Turned off: a clean shoulder touch wins for the Hound.",1],
+  ["restrict","Hound restrictions","One hand for the first 15 seconds. No takedowns from behind, no lifting, about 50% weight.",1,0,"scramble"],
+  ["bans","Hard bans","No strikes, chokes, joint locks, hair or face grabs, slams or throws. Tap = instant release.",1,1,"scramble"]]}
+];
+const ALL={};RULES.forEach(g=>g.items.forEach(r=>ALL[r[0]]={id:r[0],name:r[1],desc:r[2],def:!!r[3],locked:!!r[4],parent:r[5]}));
+const simplest=()=>Object.fromEntries(Object.values(ALL).map(r=>[r.id,r.def]));
+const WIN=["Fox","Hound","Draw"];
+const HOW={Fox:["Reached extraction with all 3 flags","Stayed hidden until time ran out"],Hound:["Scramble pin","Tag","Out of bounds"],Draw:["Called for safety","Other"]};
+
+let state={extraction:{name:"",notes:""},meeting:{name:"",notes:""},rules:simplest(),settings:{fox:"Fox",hound:"Hound",headStart:25,timeLimit:150,tod:"Day"}};
+let rounds=[];let db=null;let canWrite=true;
+const $=id=>document.getElementById(id);
+const setStatus=t=>$("status").textContent=t;
+
+function renderRules(){
+  const box=$("rules");box.textContent="";
+  RULES.forEach(g=>{
+    const grp=document.createElement("div");grp.className="group";
+    const h=document.createElement("h3");h.textContent=g.g;grp.append(h);
+    g.items.forEach(([id])=>{
+      const r=ALL[id];
+      if(r.parent&&!state.rules[r.parent])return;
+      const l=document.createElement("label");l.className="rule"+(r.locked?" locked":"")+(r.parent?" sub":"");
+      const c=document.createElement("input");c.type="checkbox";c.id="r-"+id;
+      c.checked=r.locked?true:!!state.rules[id];c.disabled=r.locked||!canWrite;
+      c.addEventListener("change",()=>{state.rules[id]=c.checked;renderRules();queueSave()});
+      const t=document.createElement("div");const b=document.createElement("b");b.textContent=r.name;t.append(b);
+      if(r.locked){const k=document.createElement("span");k.className="lock";k.textContent="REQUIRED";k.style.display="inline";b.after(k)}
+      const s=document.createElement("span");s.textContent=r.desc;t.append(s);
+      l.append(c,t);grp.append(l);
+    });
+    box.append(grp);
+  });
+  renderSummary();
+}
+function activeRules(){return Object.values(ALL).filter(r=>(r.locked&&(!r.parent||state.rules[r.parent]))||(state.rules[r.id]&&(!r.parent||state.rules[r.parent]))).map(r=>r.id)}
+
+function renderFields(){
+  const s=state.settings;
+  [["exName",state.extraction.name],["exNotes",state.extraction.notes],["mtName",state.meeting.name],["mtNotes",state.meeting.notes],["foxName",s.fox],["houndName",s.hound],["headStart",s.headStart],["timeLimit",s.timeLimit],["tod",s.tod||"Day"]]
+   .forEach(([id,v])=>{const el=$(id);if(document.activeElement!==el)el.value=v??""});
+  renderSummary();
+}
+function joinPlace(p){return [p.name,p.notes].filter(Boolean).join(" — ")}
+function currentRound(){const s=state.settings;return{fox:s.fox,hound:s.hound,headStart:s.headStart,timeLimit:s.timeLimit,tod:s.tod||"Day",
+  extraction:joinPlace(state.extraction),meeting:joinPlace(state.meeting),rules:activeRules()}}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function summaryNodes(r){
+  const w=el("div","sum");
+  w.append(el("div","meta","Fox: "+(r.fox||"Fox")+" · Hound: "+(r.hound||"Hound")));
+  w.append(el("div","meta",(r.tod||"Day")+" · "+(r.headStart??"?")+" min head start · "+(r.timeLimit??"?")+" min limit"));
+  w.append(el("div","note","Extraction: "+(r.extraction||"not set")));
+  w.append(el("div","note","Meeting spot: "+(r.meeting||"not set")));
+  const chips=el("div","chips");
+  (r.rules||[]).filter(id=>ALL[id]&&!ALL[id].locked).forEach(id=>chips.append(el("span","chip",ALL[id].name)));
+  if(chips.childNodes.length)w.append(chips);
+  return w;
+}
+function renderSummary(){const box=$("genPreview");if(!box)return;box.textContent="";box.append(summaryNodes(currentRound()))}
+
+function resultForm(r){
+  const f=el("div","result");let sel="Fox";
+  const seg=el("div","seg");const how=el("select");how.id="how-"+r.id;
+  const mins=el("input");mins.type="number";mins.min="0";mins.id="mins-"+r.id;mins.placeholder="Minutes played";
+  const notes=el("textarea");notes.id="notes-"+r.id;notes.placeholder="Best moves, close calls";
+  function draw(){seg.textContent="";WIN.forEach(w=>{const nm=w==="Fox"?r.fox:w==="Hound"?r.hound:"";
+      const b=el("button",null,w==="Draw"?"Draw":(nm&&nm!==w?w+" · "+nm:w));b.type="button";b.setAttribute("aria-pressed",w===sel);
+      b.onclick=()=>{sel=w;draw()};seg.append(b)});
+    how.textContent="";HOW[sel].forEach(o=>how.append(el("option",null,o)))}
+  draw();
+  const g=el("div","grid2");
+  const l1=el("label","f","How it ended");l1.htmlFor=how.id;l1.append(how);
+  const l2=el("label","f","Minutes played");l2.htmlFor=mins.id;l2.append(mins);g.append(l1,l2);
+  const msg=el("span","note");
+  const save=el("button","primary","Save result");save.type="button";
+  save.onclick=async()=>{const res={winner:sel,how:how.value,mins:Number(mins.value)||0,notes:notes.value.trim(),endedAt:new Date().toISOString()};
+    if(!db){Object.assign(r,res);renderRounds();return}
+    save.disabled=true;
+    try{await db.doc("rounds/"+r.id).update(res)}catch(e){save.disabled=false;msg.textContent=e.code==="invalid_argument"?"You have view-only access.":"Couldn't save: "+e.message}};
+  const row=el("div","row");row.append(save,msg);
+  f.append(el("span","f","Who won?"),seg,g,notes,row);
+  return f;
+}
+
+function renderRounds(){
+  const done=rounds.filter(r=>r.winner);
+  const f=done.filter(r=>r.winner==="Fox").length,h=done.filter(r=>r.winner==="Hound").length;
+  $("tFox").textContent=f;$("tHound").textContent=h;$("tDraw").textContent=done.length-f-h;
+  const box=$("rounds");box.textContent="";
+  if(!rounds.length){box.hidden=true;return}box.hidden=false;
+  rounds.map((r,i)=>[r,i]).reverse().forEach(([r,i])=>{
+    const d=el("div","round "+(r.winner&&WIN.includes(r.winner)?r.winner:"pending"));
+    const top=el("div","top");
+    const wn=r.winner==="Fox"?r.fox:r.hound;
+    const b=el("b",null,"Round "+(i+1)+(r.winner?" · "+(r.winner==="Draw"?"Draw":r.winner+" wins"+(wn&&wn!==r.winner?" ("+wn+")":"")):""));
+    const right=r.winner?el("span","meta",new Date(r.at).toLocaleDateString(undefined,{month:"short",day:"numeric"})+(r.mins?" · "+r.mins+" min":"")):el("span","pill","In play");
+    top.append(b,right);d.append(top);
+    if(r.winner&&r.how)d.append(el("div","meta",r.how));
+    d.append(summaryNodes(r));
+    if(r.winner&&r.notes)d.append(el("div",null,r.notes));
+    if(!r.winner&&canWrite)d.append(resultForm(r));
+    if(canWrite&&db){const del=el("button","ghost","Delete round");del.type="button";del.style.justifySelf="start";
+      del.onclick=()=>{const c=el("span","confirm","Delete this round? ");
+        const y=el("button",null,"Delete");y.type="button";y.onclick=async()=>{try{await db.doc("rounds/"+r.id).delete()}catch(e){setStatus("Couldn't delete: "+e.message)}};
+        const n=el("button","ghost","Keep");n.type="button";n.onclick=()=>c.replaceWith(del);
+        c.append(y,n);del.replaceWith(c)};
+      d.append(del)}
+    box.append(d);
+  });
+}
+
+let saveT=null,saving=false,dirty=false;
+function queueSave(){clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){
+  if(!db||!canWrite)return;
+  if(saving){dirty=true;return}
+  saving=true;
+  try{await db.doc("game/current").set(JSON.parse(JSON.stringify(state)));setStatus("Saved · shared with everyone who opens this page")}
+  catch(e){if(e.code==="invalid_argument"){canWrite=false;setStatus("View only · you can't change these settings");renderRules()}else setStatus("Couldn't save: "+e.message)}
+  saving=false;if(dirty){dirty=false;flush()}
+}
+function bindInput(id,fn){$(id).addEventListener("input",e=>{fn(e.target.value);queueSave();renderSummary()})}
+bindInput("exName",v=>state.extraction.name=v);
+bindInput("exNotes",v=>state.extraction.notes=v);
+bindInput("mtName",v=>state.meeting.name=v);
+bindInput("mtNotes",v=>state.meeting.notes=v);
+bindInput("foxName",v=>state.settings.fox=v);
+bindInput("houndName",v=>state.settings.hound=v);
+bindInput("headStart",v=>state.settings.headStart=Number(v)||0);
+bindInput("timeLimit",v=>state.settings.timeLimit=Number(v)||0);
+$("tod").addEventListener("change",e=>{state.settings.tod=e.target.value;renderSummary();queueSave()});
+$("swap").onclick=()=>{const s=state.settings;[s.fox,s.hound]=[s.hound,s.fox];renderFields();queueSave()};
+$("simple").onclick=()=>{state.rules=simplest();renderRules();queueSave()};
+$("gen").onclick=async()=>{
+  const rec={at:new Date().toISOString(),...currentRound()};
+  if(!db){rec.id="local"+Date.now();rounds.push(rec);renderRounds();$("genMsg").textContent="Round generated on this device only.";$("rounds").scrollIntoView();return}
+  try{await db.collection("rounds").doc().set(rec);$("genMsg").textContent="Round generated. Enter the winner at the top when it's over.";$("rounds").scrollIntoView()}
+  catch(e){$("genMsg").textContent=e.code==="invalid_argument"?"You have view-only access, so you can't generate rounds.":"Couldn't generate the round: "+e.message}
+};
+
+renderRules();renderFields();renderRounds();
+(async()=>{
+  db=await window.claude?.use?.("db")??null;
+  if(!db){setStatus("Not connected · changes stay on this screen only");return}
+  try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");if(w===false){canWrite=false;renderRules();
+    ["exName","exNotes","mtName","mtNotes","foxName","houndName","headStart","timeLimit","tod","swap","simple","gen"].forEach(i=>$(i).disabled=true)}}catch(e){}
+  const timer=setTimeout(()=>setStatus("Can't reach saved data yet · showing defaults"),10000);
+  db.doc("game/current").onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer);setStatus(canWrite?"Live · changes save automatically and sync to both of you":"View only")}
+    if(snap.exists&&!snap.metadata.hasPendingWrites){const d=snap.data();
+      state={extraction:{...state.extraction,...(d.extraction||{})},meeting:{...state.meeting,...(d.meeting||{})},rules:{...simplest(),...(d.rules||{})},settings:{...state.settings,...(d.settings||{})}};
+      renderRules();renderFields()}
+  },e=>{clearTimeout(timer);setStatus("Lost connection to saved data")});
+  db.collection("rounds").orderBy("at","asc").onSnapshot(s=>{rounds=s.docs.map(d=>({id:d.id,...d.data()}));renderRounds()},()=>{});
+})();
+</script>
+</body>
+</html>
